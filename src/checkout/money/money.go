@@ -85,22 +85,10 @@ func Sum(l, r *pb.Money) (*pb.Money, error) {
 		return &pb.Money{}, ErrMismatchingCurrency
 	}
 	units := l.GetUnits() + r.GetUnits()
-	nanos := l.GetNanos() + r.GetNanos()
-
-	if (units == 0 && nanos == 0) || (units > 0 && nanos >= 0) || (units < 0 && nanos <= 0) {
-		// same sign <units, nanos>
-		nanos = nanos % nanosMod
-	} else {
-		// different sign. nanos guaranteed to not to go over the limit
-		if units > 0 {
-			units--
-			nanos += nanosMod
-		} else {
-			units++
-			nanos -= nanosMod
-		}
-	}
-
+	totalNanos := int64(l.GetNanos()) + int64(r.GetNanos())
+	carry := totalNanos / nanosMod
+	units += carry
+	nanos := int32(totalNanos % nanosMod)
 	return &pb.Money{
 		Units:        units,
 		Nanos:        nanos,
